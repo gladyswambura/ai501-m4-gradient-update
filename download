@@ -1,0 +1,32 @@
+from app.model import (gradient_check, loss, numerical_gradient, gradient, predict,
+                       sgd_step, sigmoid)
+
+
+def test_sigmoid_range_and_stability():
+    assert sigmoid(0) == 0.5
+    assert 0 < sigmoid(-800) < 1e-300 or sigmoid(-800) == 0.0
+    assert sigmoid(800) == 1.0
+
+
+def test_predict_in_unit_interval():
+    assert 0 < predict([1, 2], 0.5, [0.1, -0.3]) < 1
+
+
+def test_loss_is_finite_at_extremes():
+    assert loss([100.0], 0.0, [100.0], 0) < 1e5
+    assert loss([100.0], 0.0, [100.0], 1) < 1e-6
+
+
+def test_analytic_matches_numerical_gradient():
+    w, b, x = [0.3, -0.2, 0.1, 0.5], 0.1, [1.0, 2.0, -1.0, 0.5]
+    for y in (0, 1):
+        assert gradient_check(w, b, x, y) < 1e-6
+    aw, ab = gradient(w, b, x, 1)
+    nw, nb = numerical_gradient(w, b, x, 1)
+    assert abs(aw[0] - nw[0]) < 1e-6 and abs(ab - nb) < 1e-6
+
+
+def test_one_small_step_lowers_loss_on_that_example():
+    w, b, x, y = [0.0, 0.0], 0.0, [1.0, -1.0], 1
+    nw, nb = sgd_step(w, b, x, y, 0.1)
+    assert loss(nw, nb, x, y) < loss(w, b, x, y)

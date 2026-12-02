@@ -1,0 +1,11 @@
+services:
+  tests:
+    build: .
+    command: python -m pytest --cov=app --cov-report=term-missing
+  bench:
+    build: .
+    volumes:
+      - ./results:/work/results
+  crash:
+    build: .
+    command: python -m app.crash_test 500

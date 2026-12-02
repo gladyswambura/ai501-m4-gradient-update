@@ -1,0 +1,21 @@
+from app.bench import percentile, run_once, to_markdown
+from app import crash_test
+
+
+def test_percentile_nearest_rank():
+    assert percentile([], 50) == 0.0
+    vals = list(range(1, 101))
+    assert percentile(vals, 50) == 50 and percentile(vals, 99) == 99 and percentile(vals, 100) == 100
+
+
+def test_run_once_small(tmp_path):
+    r = run_once(200, 0.5, 0.3, False, workers=4, outdir=str(tmp_path))
+    assert r["lost"] == 0 and r["errors"] == 0 and r["replay_ok"]
+    assert r["applied"] == 100
+    assert "| off |" in to_markdown([r])
+
+
+def test_hard_crash_recovers_everything():
+    out = crash_test.run(100)
+    assert out["lost"] == 0 and out["replay_ok"]
+    assert out["total_applied_after_recovery"] == 100
